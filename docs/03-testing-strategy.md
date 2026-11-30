@@ -12,7 +12,7 @@ Avoid coverage targets for static markup, CSS, generated Prisma code and library
 
 For concurrent text editing, open the same field in two tabs and save different values. Verify the second editor retains its draft, shows the saved value, and leaves the persisted value intact until the person chooses **Apply my draft**. Repeat with **Keep current** and verify it issues no write. Change the field a third time during review and verify the review shows the new saved value. Cover both title and description, including blur and keyboard saves.
 
-Open an older description with multiple lines, edit it, and verify that the saved formatting and checkboxes survive reload. Check the keyboard shortcuts, touch toolbar, link validation, search, and the plain-text previews. Review competing formatting-only changes and verify that opening the card for reading leaves the editor chunk unloaded.
+Open an older description with multiple lines, edit it, and verify that the saved formatting and checkboxes survive reload. Check that H2, H3, and paragraphs have distinct sizes in the editor, the saved description, and conflict review. Check the keyboard shortcuts, touch toolbar, link validation, search, and the plain-text previews. Review competing formatting-only changes and verify that opening the card for reading leaves the editor chunk unloaded.
 
 For private workspaces, verify code expiration, code reuse, throttling, session expiry and sign-out. Verify that an unrelated account cannot load board snapshots, resolve card links, change cards or join a board socket room. Check owner, editor and viewer permissions, immediate rejection of revoked access, concurrent ownership and membership limits, and profile image input validation.
 

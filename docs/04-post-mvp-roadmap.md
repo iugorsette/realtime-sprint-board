@@ -14,7 +14,7 @@ Work on one feature at a time, with one branch and pull request per feature. Rev
 2. **List view.** Delivered in [PR #2](https://github.com/iugorsette/realtime-sprint-board/pull/2). Group cards by status and reuse board filters, search, and card links. The card priority bar followed in [PR #3](https://github.com/iugorsette/realtime-sprint-board/pull/3).
 3. **Accounts and private boards** (`feat/accounts-private-boards`). Sign in with a one-time email code, edit a profile and upload an avatar, create private boards, and manage roles and invitations. This delivery enforces the five-owned and ten-joined limits and requires an online session for private boards.
 4. **Column management** (`feat/board-columns`). Board owners can add columns, rename them, choose from eight colors and delete empty columns from Board or List. Changes reach collaborators in real time.
-5. **Rich descriptions.** Demonstrate how Tiptap 3 fits into the card editing flow. Use a focused set of extensions that covers everyday card descriptions and keeps the demo small.
+5. **Rich descriptions.** This branch demonstrates how Tiptap 3 fits into the card editing flow. Its focused extension set covers everyday card descriptions. The main app uses an inline plain-text field. [Editor tradeoffs](https://github.com/iugorsette/realtime-sprint-board/blob/main/docs/04-post-mvp-roadmap.md#description-editor-tradeoffs)
 
 ### Tiptap demo scope
 

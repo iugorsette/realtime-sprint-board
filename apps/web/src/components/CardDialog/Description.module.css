@@ -1,9 +1,14 @@
 .content, .editable { overflow-wrap: anywhere; white-space: pre-wrap; }
 .content :is(p, h4, h5, ul, ol), .editable :is(p, h2, h3, ul, ol) { margin: 0 0 .45em; }
 .content :is(ul, ol), .editable :is(ul, ol) { padding-inline-start: 1.5em; }
-.content :is(h4, h5), .editable :is(h2, h3) { line-height: 1.3; }
-.content h4, .editable h2 { font-size: 1.15em; }
-.content h5, .editable h3 { font-size: 1em; }
+.content :is(h4, h5), .editable :is(h2, h3) {
+  margin-block: .7em .3em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.content h4, .editable h2 { font-size: 1.5em; }
+.content h5, .editable h3 { font-size: 1.25em; }
 .content a, .editable a { color: var(--accent-dark); text-decoration: underline; }
 .content .checklist, .editable ul[data-type="taskList"] { list-style: none; padding-inline-start: 0; }
 .checklist li, .editable li[data-type="taskItem"] { display: flex; gap: .5em; align-items: baseline; }
