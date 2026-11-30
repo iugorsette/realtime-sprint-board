@@ -9,22 +9,43 @@ Requires Node.js 24, Corepack and Docker Compose.
 ```sh
 corepack enable
 pnpm install --frozen-lockfile
-cp .env.example .env
+[ -f .env ] || cp .env.example .env
+
+node <<'NODE'
+const { randomBytes } = require('node:crypto');
+const { readFileSync, writeFileSync } = require('node:fs');
+const { parseEnv } = require('node:util');
+
+const env = readFileSync('.env', 'utf8');
+if ((parseEnv(env).AUTH_CODE_SECRET?.length ?? 0) < 32) {
+  const entry = 'AUTH_CODE_SECRET=' + randomBytes(32).toString('hex');
+  const setting = /^[ \t]*(?:export[ \t]+)?AUTH_CODE_SECRET[ \t]*=.*$/m;
+  writeFileSync('.env', setting.test(env) ? env.replace(setting, entry) : env.trimEnd() + '\n' + entry + '\n');
+}
+NODE
+
 docker compose --profile mail up -d --wait
 pnpm db:migrate
-pnpm db:seed
 pnpm dev
 ```
 
-Before starting the app, set `AUTH_CODE_SECRET` in `.env` to a unique random secret from `openssl rand -hex 32`. Set `LEGACY_BOARD_OWNER_EMAIL` to the address that should receive the seeded or existing board. Open the [local mailbox](http://localhost:8025) to read the sign-in code. The local mailbox and SMTP listener bind to loopback. For deployment, configure the HTTPS `APP_ORIGIN`, an SMTP relay and sender, and the owner email. Use the same public origin for the frontend, HTTP API and WebSocket proxy.
+1. Open the app from the origin configured in `APP_ORIGIN`. The default is [localhost:5173](http://localhost:5173).
+2. Enter your email and select **Send code**.
+3. Open the newest **Your Sprint Board sign-in code** message for that address and paste its six-digit code into the app. Local email goes to [Mailpit](http://localhost:8025).
 
-Open [localhost:5173](http://localhost:5173). Open a second tab to see edits and moves synchronize. Drag a card from anywhere on its surface. With the card focused, press Space to pick it up, use the arrow keys to move, and press Space or Enter to drop or Escape to cancel. Click or press Enter to open the card. Use **Copy link** to share a direct link to the open card. Use the plus button in a column to create a card inline. Enter a title, then leave the field or press Enter to create the card. Open the new card to edit its details.
+If the app says **Sign-in is unavailable**, run the Node.js block above to configure the key, restart `pnpm dev`, and request a new code. The script preserves an existing key of at least 32 characters.
+
+To try the optional demo board, set `LEGACY_BOARD_OWNER_EMAIL` in `.env` to the email you plan to use, then run `pnpm db:seed` from the repository root. Restart the app if it is running, then sign in with that address.
+
+Open a second tab to see edits and moves synchronize. Drag a card from anywhere on its surface. With the card focused, press Space to pick it up, use the arrow keys to move, and press Space or Enter to drop or Escape to cancel. Click or press Enter to open the card. Use **Copy link** to share a direct link to the open card. Select **Add task** below the cards in a group, enter a title, then leave the field or press Enter to create the card. Open the new card to edit its details.
 
 The PostgreSQL volume keeps your changes across restarts. The seed skips an existing demo and preserves edits. See `.env.example` for loopback server and database settings.
 
 Switch between **Board** and **List** from the toolbar. The list groups cards by status and uses the same search, filters, and card links.
 
 Use the **Boards** sidebar to switch boards, create a board and manage access. Collapse or expand it with the control at the top of the sidebar. Open your profile from the picture in the header.
+
+For deployment, configure the HTTPS `APP_ORIGIN`, an SMTP relay and sender, and the owner email. Use the same public origin for the frontend, HTTP API and WebSocket proxy.
 
 ### Try a concurrent edit
 
