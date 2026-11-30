@@ -14,4 +14,13 @@ Work on one feature at a time, with one branch and pull request per feature. Rev
 2. **List view.** Delivered in [PR #2](https://github.com/iugorsette/realtime-sprint-board/pull/2). Group cards by status and reuse board filters, search, and card links. The card priority bar followed in [PR #3](https://github.com/iugorsette/realtime-sprint-board/pull/3).
 3. **Accounts and private boards** (`feat/accounts-private-boards`). Sign in with a one-time email code, edit a profile and upload an avatar, create private boards, and manage roles and invitations. This delivery enforces the five-owned and ten-joined limits and requires an online session for private boards.
 4. **Column management** (`feat/board-columns`). Board owners can add columns, rename them, choose from eight colors and delete empty columns from Board or List. Changes reach collaborators in real time.
-5. **Rich descriptions.** Evaluate Tiptap, Lexical, and Slate for block-style editing. Compare cost and licensing, production bundle size, and lazy loading. Check migration of existing descriptions and effects on search, offline editing, and conflict review before choosing an editor.
+5. **Rich descriptions.** Demonstrate how Tiptap 3 fits into the card editing flow. Use a focused set of extensions that covers everyday card descriptions and keeps the demo small.
+
+### Tiptap demo scope
+
+- **Document structure.** `Document`, `Paragraph`, `Text`, `Heading` for H2 and H3, and `HardBreak` for line breaks.
+- **Inline formatting.** `Bold`, `Italic`, and `Link` for HTTP and HTTPS URLs.
+- **Lists.** `BulletList`, `OrderedList`, `ListItem`, and `ListKeymap` for keyboard behavior. `TaskList` and `TaskItem` for checklists.
+- **Editing behavior.** `UndoRedo` for the local draft and `Placeholder` for an empty description.
+
+Load Tiptap only when someone edits a description. Render saved descriptions without loading the editor. Keep existing plain-text descriptions readable and preserve their line breaks when opening them in the editor. Validate the structured document on the server, derive plain text for search and previews, and preserve the existing conflict review flow for text, formatting, and checklist changes.

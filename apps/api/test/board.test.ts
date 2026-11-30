@@ -186,6 +186,31 @@ it('persists CRUD with incrementing revisions and a board snapshot', async () =>
   expect(await deleted.json()).toEqual({ code: 'CARD_VERSION_CONFLICT', card: null });
 });
 
+it('stores a validated description document and derives text without dropping formatting on unrelated edits', async () => {
+  const card = await create();
+  const path = `${cards}/${card.id}`;
+  const text = { type: 'text', text: 'Ready to ship' };
+  const doc = {
+    type: 'doc', content: [
+      { type: 'heading', attrs: { level: 2 }, content: [{ ...text, marks: [{ type: 'bold' }] }] },
+      { type: 'taskList', content: [{ type: 'taskItem', attrs: { checked: true }, content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Run tests' }] },
+      ] }] },
+    ],
+  };
+  const invalid = { type: 'doc', content: [{ type: 'paragraph', content: [
+    { ...text, marks: [{ type: 'link', attrs: { href: 'data:text/plain,invalid' } }] },
+  ] }] };
+  expect((await request(path, 'PATCH', { ...fields, descriptionDocument: invalid, expectedVersion: 1 })).status).toBe(400);
+  expect((await request(path, 'PATCH', { ...fields, description: 'Client supplied text', descriptionDocument: doc, expectedVersion: 1 })).status).toBe(200);
+  const expected = { description: 'Ready to ship\nRun tests', descriptionDocument: doc };
+  expect((await snapshot()).columns[0].cards[0]).toMatchObject(expected);
+  expect((await request(path, 'PATCH', { ...fields, description: expected.description, title: 'Renamed', expectedVersion: 2 })).status).toBe(200);
+  expect((await snapshot()).columns[0].cards[0]).toMatchObject({ ...expected, title: 'Renamed' });
+  expect((await request(path, 'PATCH', { ...fields, description: 'Plain replacement', expectedVersion: 3 })).status).toBe(200);
+  expect((await snapshot()).columns[0].cards[0]).not.toHaveProperty('descriptionDocument');
+});
+
 it('saves, moves, and clears multiple assignees without duplicate assignments', async () => {
   const created = await request(cards, 'POST', {
     ...fields, columnId: first, assigneeIds: [collaborator, actor, collaborator],

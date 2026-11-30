@@ -156,6 +156,7 @@ model Card {
   id          String    @id @default(uuid())
   title       String
   description String
+  descriptionDocument Json? @map("description_document")
   priority    Priority
   tags        String[]  @default([])
   position    Float

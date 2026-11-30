@@ -1,9 +1,9 @@
 import { boardSchema, calculateMidpointPosition, DEMO_BOARD_ID, mvpCardId, type Board, type Card, type CreateCard } from '@board/shared';
 import { changeCard, RequestError } from './api';
 import { patchCards } from './model';
+import { applyTextEdit, previousText, sameText, textVersion, type TextEdit, type TextField, type TextVersion } from './textEdits';
 
-export type TextField = 'title' | 'description';
-export type TextEdit = { field: TextField; previous: string; value: string };
+export type { TextEdit, TextField, TextVersion } from './textEdits';
 export type Creation = { kind: 'create'; key: string; input: CreateCard & { id: string } };
 export type TextChange = TextEdit & { kind: 'text'; key: string; token: string; original: Card };
 export type PendingChange = Creation | TextChange;
@@ -92,7 +92,7 @@ export class OfflineStore {
     return this.update((state) => {
       const prior = state.changes.find(({ key }) => key === change.key);
       const saved = state.offline && change.kind === 'text' && prior?.kind === 'text'
-        ? { ...change, original: prior.original, previous: prior.previous } : change;
+        ? { ...change, original: prior.original, previous: prior.previous, previousDocument: prior.previousDocument } : change;
       const changes = prior
         ? state.changes.map((item) => item.key === change.key ? saved : item)
         : [...state.changes, saved];
@@ -139,7 +139,7 @@ export function projectPending(board: Board, changes: readonly PendingChange[]) 
   return changes.reduce((current, change) => {
     const card = findCard(current, cardId(change));
     if (change.kind === 'text') {
-      return card ? patchCards(current, [{ ...card, [change.field]: change.value }]) : current;
+      return card ? patchCards(current, [applyTextEdit(card, change)]) : current;
     }
     if (card) return current;
     const { input } = change;
@@ -152,18 +152,19 @@ export function projectPending(board: Board, changes: readonly PendingChange[]) 
 
 export function textDisposition(change: TextChange, card: Card | undefined) {
   if (!card) return 'deleted';
-  if (card[change.field] === change.value) return 'applied';
-  return card[change.field] === change.previous ? 'send' : 'conflict';
+  const current = textVersion(card, change.field);
+  if (sameText(current, change)) return 'applied';
+  return sameText(current, previousText(change)) ? 'send' : 'conflict';
 }
 
-export async function sendPending(board: Board, change: PendingChange, approved?: string) {
+export async function sendPending(board: Board, change: PendingChange, approved?: TextVersion) {
   if (change.kind === 'create') return changeCard(board.id, { type: 'create', input: change.input });
   const card = findCard(board, change.original.id);
   if (!card || (approved === undefined && textDisposition(change, card) !== 'send')) return;
-  if (approved !== undefined && card[change.field] !== approved) return;
-  const { title, description, priority, tags, assigneeIds, version } = card;
+  if (approved !== undefined && !sameText(textVersion(card, change.field), approved)) return;
+  const { title, description, descriptionDocument, priority, tags, assigneeIds, version } = applyTextEdit(card, change);
   return changeCard(board.id, {
     type: 'update', id: card.id,
-    input: { title, description, priority, tags, assigneeIds, expectedVersion: version, [change.field]: change.value },
+    input: { title, description, descriptionDocument, priority, tags, assigneeIds, expectedVersion: version },
   });
 }

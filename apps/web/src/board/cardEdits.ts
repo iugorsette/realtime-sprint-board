@@ -1,15 +1,16 @@
 import type { Card, Priority } from '@board/shared';
+import { applyTextEdit, type TextEdit } from './textEdits';
 
-type TextField = 'title' | 'description';
 type ListField = 'tags' | 'assigneeIds';
 
 export type CardEdit =
-  | { field: TextField; value: string; previous: string }
+  | TextEdit
   | { field: 'priority'; value: Priority }
   | { field: 'columnId'; value: string }
   | { field: ListField; value: string; operation: 'add' | 'remove' };
 
 export function applyCardEdit(card: Card, edit: CardEdit): Card {
+  if ('previous' in edit) return applyTextEdit(card, edit);
   if ('operation' in edit) {
     const values = card[edit.field];
     const includesValue = values.includes(edit.value);

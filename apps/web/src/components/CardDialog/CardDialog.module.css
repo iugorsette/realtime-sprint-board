@@ -144,7 +144,6 @@
 .inlineTrigger span { overflow-wrap: anywhere; white-space: pre-wrap; }
 .inlineTrigger:hover, .inlineTrigger:focus-visible { background: var(--surface-muted); }
 .textEditor { padding-inline: 7px; border-color: var(--line); background: var(--surface); }
-textarea.textEditor { resize: vertical; line-height: inherit; }
 .draftFeedback {
   display: grid;
   gap: 8px;
@@ -170,7 +169,6 @@ textarea.textEditor { resize: vertical; line-height: inherit; }
 .reviewNote { margin: 7px 0 0; color: var(--muted); font-size: .85rem; }
 .titleConflict { margin-top: 14px; }
 .titleConflict h3 { margin: 0 0 6px; font-size: .8rem; }
-.reviewText { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .version { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--surface); }
 .version:only-child { grid-column: 1 / -1; }
@@ -178,7 +176,6 @@ textarea.textEditor { resize: vertical; line-height: inherit; }
 .version p { flex: 1; margin: 0; color: var(--ink-soft); font-size: .9rem; overflow-wrap: anywhere; white-space: pre-wrap; }
 .version mark { color: var(--live-ink); background: var(--live-surface); border-radius: 2px; box-decoration-break: clone; }
 .version[data-version="server"] mark { color: var(--accent-dark); background: var(--accent-pale); }
-.empty { color: var(--muted); }
 .feedback { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--detail-gap) 12px; color: var(--muted); font-size: .8rem; }
 .error { color: var(--danger); }
 .footer { display: flex; gap: 8px; padding: 11px var(--detail-gap); align-items: center; justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid var(--line); }

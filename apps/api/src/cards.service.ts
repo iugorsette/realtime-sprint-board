@@ -1,11 +1,11 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import {
-  calculateMidpointPosition, comparePositions, needsRebalancing, rebalancePositions,
+  calculateMidpointPosition, comparePositions, descriptionDocumentSchema, descriptionText, needsRebalancing, rebalancePositions,
   type Board, type BoardChange, type Card, type CardConflict, type CreateCard,
   type MoveCard, type UpdateCard,
 } from '@board/shared';
 import { Database } from './database';
-import type { Prisma } from './generated/prisma/client';
+import { Prisma } from './generated/prisma/client';
 import { lockBoard, requireBoard } from './workspace.service';
 
 type Transaction = Prisma.TransactionClient;
@@ -14,8 +14,12 @@ const withAssignments = {
 } satisfies Prisma.CardInclude;
 type StoredCard = Prisma.CardGetPayload<{ include: typeof withAssignments }>;
 
-function toCard({ assignments, ...card }: StoredCard): Card {
-  return { ...card, assigneeIds: assignments.map(({ assigneeId }) => assigneeId) };
+function toCard({ assignments, descriptionDocument, ...card }: StoredCard): Card {
+  return {
+    ...card,
+    ...(descriptionDocument !== null ? { descriptionDocument: descriptionDocumentSchema.parse(descriptionDocument) } : {}),
+    assigneeIds: assignments.map(({ assigneeId }) => assigneeId),
+  };
 }
 
 const positionFields = { id: true, columnId: true, position: true } as const;
@@ -94,7 +98,7 @@ export class CardsService {
     });
   }
 
-  async create(boardId: string, accountId: string, { assigneeIds, ...input }: CreateCard) {
+  async create(boardId: string, accountId: string, { assigneeIds, descriptionDocument, ...input }: CreateCard) {
     return this.database.client.$transaction(async (tx) => {
       await lockBoard(tx, boardId);
       await requireBoard(tx, boardId, accountId, 'edit');
@@ -126,6 +130,8 @@ export class CardsService {
       const created = await tx.card.create({
         data: {
           ...input,
+          description: descriptionDocument ? descriptionText(descriptionDocument) : input.description,
+          descriptionDocument: descriptionDocument ?? Prisma.DbNull,
           position: calculateMidpointPosition(previous),
           assignments: { create: assigneeIds.map((assigneeId) => ({ assigneeId })) },
         },
@@ -136,7 +142,7 @@ export class CardsService {
     });
   }
 
-  update(boardId: string, accountId: string, id: string, { expectedVersion, assigneeIds, ...fields }: UpdateCard) {
+  update(boardId: string, accountId: string, id: string, { expectedVersion, assigneeIds, descriptionDocument, ...fields }: UpdateCard) {
     return this.withCard(boardId, accountId, id, expectedVersion, async (tx, card) => {
       await this.verifyAssignees(tx, boardId, assigneeIds);
       const added = assigneeIds.filter((assigneeId) => !card.assigneeIds.includes(assigneeId));
@@ -145,6 +151,10 @@ export class CardsService {
         where: { id: card.id },
         data: {
           ...fields,
+          description: descriptionDocument ? descriptionText(descriptionDocument) : fields.description,
+          descriptionDocument: descriptionDocument ?? (
+            descriptionDocument === null || fields.description !== card.description ? Prisma.DbNull : undefined
+          ),
           version: { increment: 1 },
           assignments: {
             deleteMany: { assigneeId: { in: removed } },

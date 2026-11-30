@@ -7,6 +7,7 @@ import {
 } from './offline';
 import { useBoard } from './useBoard';
 import type { CardEditResult } from './useCardEdits';
+import { applyTextEdit, sameText, textVersion, type TextVersion } from './textEdits';
 
 const storageError = 'Could not save in this browser. Keep this page open and try again.';
 function saveError(error: unknown) {
@@ -101,11 +102,11 @@ export function useOfflineBoard(boardId: string, allowOffline = true) {
     }
   }
 
-  async function discardText(card: Card, field: TextEdit['field'], value: string) {
+  async function discardText(card: Card, field: TextEdit['field'], value: TextVersion) {
     try {
       await store.update((current) => ({
         ...current, changes: current.changes.filter((change) => change.kind !== 'text'
-          || change.key !== textKey(card.id, field) || change.value !== value),
+          || change.key !== textKey(card.id, field) || !sameText(change, value)),
       }));
     } catch {
       setNotice(storageError);
@@ -160,16 +161,17 @@ export function useOfflineBoard(boardId: string, allowOffline = true) {
     });
   }
 
-  function resolve(change: TextChange, choice: 'mine' | 'server', reviewed?: string) {
+  function resolve(change: TextChange, choice: 'mine' | 'server', reviewed?: TextVersion) {
     return duringSync(async () => {
       if (!store.read().changes.some((current) => sameChange(current, change))) return;
       const snapshot = await refresh();
       const card = findCard(snapshot, cardId(change));
-      if (card?.[change.field] === change.value) {
+      const current = card && textVersion(card, change.field);
+      if (current && sameText(current, change)) {
         await store.remove(change);
         return;
       }
-      if (card?.[change.field] !== reviewed) {
+      if (current && reviewed ? !sameText(current, reviewed) : current !== reviewed) {
         setNotice('The server version changed. Review the new value before deciding.');
         return;
       }
@@ -197,12 +199,13 @@ export function useOfflineBoard(boardId: string, allowOffline = true) {
       await store.update((current) => {
         if (!current.changes.some((entry) => sameChange(entry, change))) return current;
         const edits = current.changes.filter((entry): entry is TextChange => entry.kind === 'text' && cardId(entry) === cardId(change));
-        const card = edits.reduce((value, edit) => ({ ...value, [edit.field]: edit.value }), change.original);
+        const card = edits.reduce(applyTextEdit, change.original);
         const column = snapshot.columns.find(({ id }) => id === card.columnId) ?? snapshot.columns[0];
         if (!column) return current;
         const id = crypto.randomUUID();
         const input = {
           id, columnId: column.id, title: card.title, description: card.description, priority: card.priority,
+          descriptionDocument: card.descriptionDocument,
           tags: card.tags, assigneeIds: card.assigneeIds.filter((id) => snapshot.assignees.some((person) => person.id === id)),
         };
         recovered = true;

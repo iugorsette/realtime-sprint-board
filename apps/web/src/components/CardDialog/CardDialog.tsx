@@ -3,7 +3,8 @@ import { Plus, X } from 'lucide-react';
 import { prioritySchema, type Board, type BoardChange, type Card } from '@board/shared';
 import { RequestError, type CardAction } from '../../board/api';
 import { useCardEdits, type CardEditResult } from '../../board/useCardEdits';
-import type { TextChange, TextEdit, TextField } from '../../board/offline';
+import type { TextChange, TextEdit, TextField, TextVersion } from '../../board/offline';
+import { textVersion } from '../../board/textEdits';
 import { ChoiceMenu } from '../ChoiceMenu/ChoiceMenu';
 import { AssigneePicker } from '../AssigneePicker/AssigneePicker';
 import { Avatar, CardSurface, priorityNames } from '../CardTile/CardTile';
@@ -11,6 +12,8 @@ import { TagPicker } from '../TagPicker/TagPicker';
 import { InlineText } from './InlineText';
 import { ConflictField, type ResolveConflict } from './ConflictField';
 import { CardShare } from './CardShare';
+import { RichDescription } from './RichDescription';
+import { DescriptionContent } from './DescriptionContent';
 import styles from './CardDialog.module.css';
 
 function closeDisclosureOnBlur({ currentTarget, relatedTarget }: FocusEvent<HTMLDetailsElement>) {
@@ -50,7 +53,7 @@ export function CardDialog({ board, card, availableTags, pending, offline, synci
   onClose: () => void;
   onSave: (action: CardAction) => Promise<BoardChange | null>;
   onSaveText: (card: Card, change: TextEdit, send: () => Promise<CardEditResult>) => Promise<CardEditResult>;
-  onDiscardText: (card: Card, field: TextField, value: string) => void;
+  onDiscardText: (card: Card, field: TextField, value: TextVersion) => void;
   onWorkOffline?: () => Promise<boolean>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -76,7 +79,7 @@ export function CardDialog({ board, card, availableTags, pending, offline, synci
         const change = { field, value, previous };
         return onSaveText(card, change, () => edit(change));
       },
-      onDiscard: (value: string) => onDiscardText(card, field, value),
+      onDiscard: (value: string) => onDiscardText(card, field, { value }),
       onWorkOffline,
     };
   }
@@ -149,7 +152,7 @@ export function CardDialog({ board, card, availableTags, pending, offline, synci
           {review && titleConflict && (
             <section className={styles.titleConflict}>
               <h3>Title</h3>
-              <ConflictField change={titleConflict} server={review.deleted ? undefined : card.title}
+              <ConflictField change={titleConflict} server={review.deleted ? undefined : textVersion(card, 'title')}
                 disabled={busy} onResolve={review.onResolve} />
             </section>
           )}
@@ -198,9 +201,14 @@ export function CardDialog({ board, card, availableTags, pending, offline, synci
           <section className={styles.description}>
             <h3>Description</h3>
             {review ? (
-              descriptionConflict ? <ConflictField change={descriptionConflict} server={review.deleted ? undefined : card.description}
-                disabled={busy} onResolve={review.onResolve} /> : <p className={styles.reviewText}>{card.description || 'No description'}</p>
-            ) : <InlineText label="Description" empty="Add a description" multiline {...textProps('description')} />}
+              descriptionConflict ? <ConflictField change={descriptionConflict} server={review.deleted ? undefined : textVersion(card, 'description')}
+                disabled={busy} onResolve={review.onResolve} /> : <DescriptionContent content={textVersion(card, 'description')} />
+            ) : <RichDescription saved={textVersion(card, 'description')} disabled={readOnly || busyElsewhere || syncing || Boolean(onReview)}
+              onSave={(next, previous) => {
+                const change: TextEdit = { field: 'description', ...next, previous: previous.value, previousDocument: previous.document };
+                return onSaveText(card, change, () => edit(change));
+              }}
+              onDiscard={(value) => onDiscardText(card, 'description', value)} />}
           </section>
           <section className={styles.tags}>
             <h3>Tags</h3>

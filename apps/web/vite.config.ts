@@ -14,7 +14,18 @@ function offlineShell(): Plugin {
     generateBundle: {
       order: 'post',
       handler(_options, bundle) {
-        const files = ['./', ...Object.keys(bundle).filter((file) => file.startsWith('assets/')).sort()];
+        const shellAssets = new Set<string>();
+        const staticImports = Object.values(bundle).flatMap((item) => item.type === 'chunk' && item.isEntry ? [item.fileName] : []);
+        for (const file of staticImports) {
+          if (shellAssets.has(file)) continue;
+          const chunk = bundle[file];
+          if (chunk?.type !== 'chunk') continue;
+          shellAssets.add(file);
+          staticImports.push(...chunk.imports);
+          for (const css of chunk.viteMetadata?.importedCss ?? []) shellAssets.add(css);
+          for (const asset of chunk.viteMetadata?.importedAssets ?? []) shellAssets.add(asset);
+        }
+        const files = ['./', ...[...shellAssets].sort()];
         const template = readFileSync(new URL('./offline-worker.js', import.meta.url), 'utf8');
         const version = createHash('sha256').update(template).update(JSON.stringify(files)).digest('hex').slice(0, 16);
         this.emitFile({

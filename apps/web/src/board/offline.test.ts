@@ -49,6 +49,19 @@ it('distinguishes already committed, conflicting, and deleted edits', () => {
   expect(textDisposition(text, { ...first, priority: 'LOW', version: 3 })).toBe('send');
 });
 
+it('detects formatting-only description conflicts and projects a committed draft', () => {
+  const formatted = (type: 'bold' | 'italic') => ({
+    type: 'doc' as const, content: [{ type: 'paragraph' as const, content: [
+      { type: 'text' as const, text: first.description, marks: [{ type }] },
+    ] }],
+  });
+  const draft = { ...text, previous: first.description, value: first.description, document: formatted('bold') };
+  expect(textDisposition(draft, first)).toBe('send');
+  expect(textDisposition(draft, { ...first, descriptionDocument: formatted('italic') })).toBe('conflict');
+  const projected = findCard(projectPending(board, [draft]), first.id);
+  expect(textDisposition(draft, projected)).toBe('applied');
+});
+
 it('replays against the current server version and preserves unrelated remote changes', async () => {
   const fetchMock = vi.fn().mockResolvedValue(Response.json({ change: null }));
   vi.stubGlobal('fetch', fetchMock);
@@ -61,6 +74,6 @@ it('replays against the current server version and preserves unrelated remote ch
   });
 
   const conflicted = projectPending(board, [{ ...text, value: 'New remote description' }]);
-  await sendPending(conflicted, text, 'Older reviewed description');
+  await sendPending(conflicted, text, { value: 'Older reviewed description' });
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });

@@ -1,0 +1,37 @@
+.content, .editable { overflow-wrap: anywhere; white-space: pre-wrap; }
+.content :is(p, h4, h5, ul, ol), .editable :is(p, h2, h3, ul, ol) { margin: 0 0 .45em; }
+.content :is(ul, ol), .editable :is(ul, ol) { padding-inline-start: 1.5em; }
+.content :is(h4, h5), .editable :is(h2, h3) { line-height: 1.3; }
+.content h4, .editable h2 { font-size: 1.15em; }
+.content h5, .editable h3 { font-size: 1em; }
+.content a, .editable a { color: var(--accent-dark); text-decoration: underline; }
+.content .checklist, .editable ul[data-type="taskList"] { list-style: none; padding-inline-start: 0; }
+.checklist li, .editable li[data-type="taskItem"] { display: flex; gap: .5em; align-items: baseline; }
+.checklist input, .editable li[data-type="taskItem"] input { margin-inline: 0; accent-color: var(--accent); }
+.editButton, .actions button, .linkTools button {
+  padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--control-radius);
+  background: var(--surface); color: var(--ink-soft); font-size: .82rem; cursor: pointer;
+}
+.editButton { display: inline-flex; align-items: center; gap: 6px; margin-block-start: 4px; }
+:is(.editButton, .actions button, .linkTools button):hover:enabled { background: var(--surface-muted); }
+.draft { display: grid; gap: 8px; min-width: 0; }
+.toolbar, .actions, .linkTools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.toolbar { padding: 4px; border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--surface-muted); }
+.toolbar button {
+  display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0;
+  border-radius: 5px; background: transparent; color: var(--ink-soft); cursor: pointer;
+}
+.toolbar button:hover:enabled, .toolbar button[aria-pressed="true"] { background: var(--surface); color: var(--accent-dark); }
+.editable { min-height: 120px; padding: 9px; border: 1px solid var(--line); border-radius: var(--control-radius); }
+.editable :global(.is-editor-empty):first-child::before {
+  color: var(--muted); content: attr(data-placeholder); float: left; height: 0; pointer-events: none;
+}
+.linkTools input { flex: 1; min-width: 8rem; padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--control-radius); }
+.actions { justify-content: flex-end; }
+.actions button:last-child { color: var(--surface); border-color: var(--accent); background: var(--accent); }
+.actions button:last-child:hover:enabled { color: var(--surface); background: var(--accent-dark); }
+.feedback { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: var(--control-radius); }
+.error, .feedback > p { color: var(--danger); margin: 0; }
+@media (pointer: coarse) {
+  .toolbar button { width: 36px; height: 36px; }
+}

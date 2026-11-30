@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { descriptionDocumentSchema, descriptionTextLimit } from './description';
 
 export * from './ordering';
+export * from './description';
 export { mvpCardId } from './mvpCardId';
 
 export function initials(name: string) {
@@ -46,7 +48,8 @@ export const assigneeSchema = z.object({
 
 const cardFields = z.object({
   title: z.string().trim().min(1).max(120),
-  description: z.string().trim().max(2000),
+  description: z.string().trim().max(descriptionTextLimit),
+  descriptionDocument: descriptionDocumentSchema.nullable().optional(),
   priority: prioritySchema,
   assigneeIds: z.array(idSchema).transform((ids) => [...new Set(ids)]),
   tags: z.array(z.string().trim().min(1).max(30).toLowerCase()).max(10)

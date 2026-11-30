@@ -5,11 +5,9 @@ import styles from './CardDialog.module.css';
 type Draft = { value: string; previous: string };
 type SaveState = { status: 'saving' } | Exclude<CardEditResult, { status: 'saved' }>;
 
-export function InlineText({ label, value, empty, multiline = false, disabled, heading, onSave, onDiscard, onWorkOffline }: {
+export function InlineText({ label, value, disabled, heading, onSave, onDiscard, onWorkOffline }: {
   label: string;
   value: string;
-  empty?: string;
-  multiline?: boolean;
   disabled: boolean;
   heading?: RefObject<HTMLHeadingElement | null>;
   onSave: (value: string, previous: string) => Promise<CardEditResult>;
@@ -20,7 +18,7 @@ export function InlineText({ label, value, empty, multiline = false, disabled, h
   const [saveState, setSaveState] = useState<SaveState>();
   const field = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const input = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const restoreFocus = useRef(false);
   const feedbackId = useId();
   const editing = Boolean(draft);
@@ -46,7 +44,7 @@ export function InlineText({ label, value, empty, multiline = false, disabled, h
   async function save(previous: string) {
     if (!draft) return;
     const next = draft.value.trim();
-    if ((!multiline && !next) || next === previous) {
+    if (!next || next === previous) {
       closeDraft();
       return;
     }
@@ -62,7 +60,7 @@ export function InlineText({ label, value, empty, multiline = false, disabled, h
       event.preventDefault();
       event.stopPropagation();
       if (!saving) discardDraft();
-    } else if (event.key === 'Enter' && (!multiline || event.ctrlKey || event.metaKey)) {
+    } else if (event.key === 'Enter') {
       event.preventDefault();
       if (draft && !saveState) void save(draft.previous);
     }
@@ -79,15 +77,11 @@ export function InlineText({ label, value, empty, multiline = false, disabled, h
   };
   const control = !draft || !textEditorProps ? (
     <button ref={trigger} type="button" className={styles.inlineTrigger} aria-label={`Edit ${label.toLowerCase()}`}
-        aria-description={multiline && value ? value : undefined}
         disabled={disabled} onClick={() => setDraft({ value, previous: value })}>
-      <span className={value ? undefined : styles.empty}>{value || empty}</span>
+      <span>{value}</span>
     </button>
-  ) : multiline ? (
-    <textarea {...textEditorProps} rows={5} maxLength={2000} ref={(element) => { input.current = element; }}
-      onChange={(event) => setDraft({ ...draft, value: event.target.value })} />
   ) : (
-    <input {...textEditorProps} maxLength={120} ref={(element) => { input.current = element; }}
+    <input {...textEditorProps} maxLength={120} ref={input}
       onChange={(event) => setDraft({ ...draft, value: event.target.value })} />
   );
 

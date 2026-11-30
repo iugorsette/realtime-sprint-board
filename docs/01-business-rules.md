@@ -30,6 +30,8 @@ By default, Board cards use a fixed preview height, with up to two lines for the
 
 If the saved title or description changes while a person is editing it, the open card keeps their draft and shows the current saved text. They can keep the current text or explicitly apply their draft. If the field changes again before that write, the person reviews the new value before applying the draft again.
 
+The card description supports paragraphs, headings, line breaks, bold, italic, HTTP and HTTPS links, bulleted and numbered lists, and checklists. The editor supplies undo and redo while drafting. Descriptions keep the 2,000-character text limit. The conflict review compares formatting and checklist state as part of the description.
+
 Private boards require an online session. A connection failure can leave a change available for retry while the current page is open. Sign-out, account changes and reopening the page clear in-memory private data.
 
 The Add tag button sits before the selected tags. Tag suggestions wrap across horizontal rows in a floating panel that can extend past the open card's edge. The card has no internal scrollbar, and tall cards scroll at the viewport edge.

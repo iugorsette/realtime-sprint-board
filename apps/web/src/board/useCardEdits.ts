@@ -5,6 +5,7 @@ import { RequestError, type CardAction } from './api';
 import { applyCardEdit, type CardEdit } from './cardEdits';
 import { boardOptions } from './sync';
 import { isConnectionError } from './offline';
+import { previousText, sameText, textVersion } from './textEdits';
 
 type SaveCard = (action: CardAction) => Promise<BoardChange | null>;
 export type CardEditResult =
@@ -32,7 +33,7 @@ export function useCardEdits(boardId: string, card: Card, save: SaveCard) {
         const base = lastSaved && lastSaved.version > cached.version ? lastSaved : cached;
         const updated = applyCardEdit(base, change);
         if (updated === base) return { status: 'saved' };
-        if ('previous' in change && change.previous !== base[change.field]) {
+        if ('previous' in change && !sameText(previousText(change), textVersion(base, change.field))) {
           return { status: 'conflict' };
         }
         if (change.field === 'columnId') {
@@ -45,6 +46,7 @@ export function useCardEdits(boardId: string, card: Card, save: SaveCard) {
         }
         const input = updateCardSchema.safeParse({
           title: updated.title, description: updated.description, priority: updated.priority,
+          descriptionDocument: updated.descriptionDocument,
           tags: updated.tags, assigneeIds: updated.assigneeIds, expectedVersion: base.version,
         });
         if (!input.success) throw new Error('Check the field value and try again.');
