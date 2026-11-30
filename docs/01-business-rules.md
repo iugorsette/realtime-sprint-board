@@ -24,7 +24,7 @@ The toolbar switches between Board and List and remembers the last view on this 
 
 **Add task** sits below the cards in each status group and starts a draft in that group. With a mouse, List reveals this action on group hover and **Add group** at the end of the list on hover. Hover over a status heading to reveal the ellipsis for column settings. Keyboard focus reveals each action, and touch layouts keep the actions visible.
 
-Board fits the visible page height. Cards scroll within their own column, with the status heading above the scrolling list. The board scrolls sideways when its columns exceed the available width. **Add group** sits beside the last column when space allows and below the columns otherwise.
+Board fits the visible page height. Cards scroll within their own column under the status heading and use a hidden vertical scrollbar. The board shows a thin horizontal scrollbar when its columns exceed the available width. **Add group** stays at the end of the column row. It uses a compact plus button on the last heading when the columns fit but the labeled button would cause overflow.
 
 Board cards and desktop list rows show as many tags as fit in the available space. A **+N** count appears when there are more tags, and hovering over it shows their names. Assignee options and chips use the profile picture of active board members when available and fall back to initials. Card previews show all assignee avatars when there are up to three people. For four or more, they show the first two people and a **+N** count for the rest.
 
