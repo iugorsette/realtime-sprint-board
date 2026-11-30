@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref, type RefObject } from 'react';
 import {
   closestCenter, DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, pointerWithin,
   useDraggable, useDroppable, useSensor, useSensors,
@@ -94,9 +94,40 @@ export function BoardGrid({ columns, columnTotals, assignees, pending, dragDisab
   columnControlsDisabled: boolean;
 }) {
   const [activeCard, setActiveCard] = useState<Card>();
+  const [compactGroup, setCompactGroup] = useState(false);
   const grid = useRef<HTMLDivElement>(null);
+  const groupAction = useRef<HTMLDivElement>(null);
+  const canAddGroup = Boolean(onAddGroup);
   const addDisabled = pending || Boolean(draft);
   const columnName = (id: string) => columns.find((column) => column.id === id)?.name ?? 'column';
+
+  useLayoutEffect(() => {
+    const lanes = grid.current;
+    const action = groupAction.current?.querySelector('button');
+    const actionLabel = action?.querySelector('span');
+    const actionIcon = action?.querySelector('svg');
+    const first = lanes?.querySelector('section:first-of-type');
+    const last = lanes?.querySelector('section:last-of-type');
+    if (!lanes || !action || !actionLabel || !actionIcon || !first || !last) return;
+
+    const measure = () => {
+      const { columnGap, paddingInlineStart, paddingInlineEnd } = getComputedStyle(lanes);
+      const firstLane = first.getBoundingClientRect();
+      const lastLane = last.getBoundingClientRect();
+      const laneWidth = Math.abs(lastLane.x - firstLane.x) + lastLane.width
+        + Number.parseFloat(paddingInlineStart) + Number.parseFloat(paddingInlineEnd);
+      const button = getComputedStyle(action);
+      const actionWidth = actionLabel.getBoundingClientRect().width + actionIcon.getBoundingClientRect().width
+        + Number.parseFloat(button.columnGap) + Number.parseFloat(button.paddingInlineStart) + Number.parseFloat(button.paddingInlineEnd);
+      setCompactGroup(laneWidth <= lanes.clientWidth && laneWidth + Number.parseFloat(columnGap) + actionWidth > lanes.clientWidth);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(lanes);
+    observer.observe(last);
+    observer.observe(actionLabel);
+    return () => observer.disconnect();
+  }, [canAddGroup, columns.length]);
 
   const coordinates: KeyboardCoordinateGetter = (event, { context }) => {
     if (!event.code.startsWith('Arrow') || !context.active || !context.collisionRect) return;
@@ -160,7 +191,8 @@ export function BoardGrid({ columns, columnTotals, assignees, pending, dragDisab
         } else if (keyboard) focusHandle(grid, String(active.id));
       }}
     >
-      <div ref={grid} className={styles.grid}>
+      <div ref={grid} className={styles.grid} data-group-compact={canAddGroup && compactGroup || undefined}
+        style={{ '--lane-count': columns.length } as CSSProperties}>
         {columns.map((column) => {
           const icon = defaultColumnIds.find((id) => id === column.id) ?? defaultColumnIds[column.position];
           const Icon = icon ? icons[icon] : Columns3;
@@ -196,7 +228,7 @@ export function BoardGrid({ columns, columnTotals, assignees, pending, dragDisab
             </section>
           );
         })}
-        {onAddGroup && <div className={styles.newGroup}>
+        {onAddGroup && <div ref={groupAction} className={styles.newGroup}>
           <AddGroup buttonRef={addGroupButton} disabled={columnControlsDisabled} onClick={onAddGroup} />
         </div>}
       </div>

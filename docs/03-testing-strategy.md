@@ -22,6 +22,8 @@ Check that new columns default to gray and that the keyboard can select all eigh
 
 Verify that **Add task** starts a draft below the cards in the correct status and **Add group** opens the column form after the last group in each view. In List, hover a status and then the bottom of the list. Check that creation controls appear below the cards or groups and that the column menu appears on the status heading. Repeat with Tab and touch, and verify that a card can still be dragged below the last card in Board.
 
+Fill one Board column with enough cards to overflow. Verify that its heading stays visible, another column keeps its scroll position, and the page height stays within the viewport. Verify that the card list scrolls with a hidden vertical scrollbar. Resize until the columns fit with room for the group action, then until only the columns fit. The action stays at the end of the row and uses a compact plus at the second width. Reduce the width again and verify that the thin horizontal scrollbar reaches the labeled group action at the end of the row.
+
 On desktop and mobile, verify that the workspace has a single header and shows the saved profile picture. Check that the sidebar is visible at both widths and its toggle works with the keyboard. Create and switch boards from the sidebar and verify that the selected board is marked as current. Use the sidebar to open membership management and check that Escape returns focus to its trigger.
 
 Open Profile for an account with only a display name and check that the avatar shows initials. Activate the avatar from the keyboard, select an image, and verify the preview and saved replacement. Cancel a subsequent replacement and check that the saved image stays visible.

@@ -20,8 +20,9 @@ export function AddGroup({ buttonRef, disabled, onClick }: {
   onClick: () => void;
 }) {
   return (
-    <button type="button" className={styles.addGroup} ref={buttonRef} aria-haspopup="dialog" disabled={disabled} onClick={onClick}>
-      <Plus size={15} aria-hidden="true" /> Add group
+    <button type="button" className={styles.addGroup} ref={buttonRef} aria-label="Add group" title="Add group"
+      aria-haspopup="dialog" disabled={disabled} onClick={onClick}>
+      <Plus size={15} aria-hidden="true" /><span>Add group</span>
     </button>
   );
 }
