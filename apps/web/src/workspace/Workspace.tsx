@@ -128,7 +128,7 @@ function SignedInWorkspace({ account, onSave, onLogout }: {
   const logout = useMutation({ mutationFn: signOut, onSuccess: onLogout });
 
   return (
-    <>
+    <div className={styles.shell}>
       <header className={styles.masthead}>
         <div className={styles.mastheadInner}>
           <h1>{board?.name ?? 'Sprint Board'}</h1>
@@ -262,7 +262,7 @@ function SignedInWorkspace({ account, onSave, onLogout }: {
           <button type="button" disabled={leave.isPending} onClick={() => leave.mutate(board.id)}>Leave board</button>
         </BoardDialog>
       )}
-    </>
+    </div>
   );
 }
 

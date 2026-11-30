@@ -1,9 +1,28 @@
+.layout {
+  --lane-width: 15rem;
+  --lane-gap: 12px;
+  --lane-span: calc(var(--lane-count) * (var(--lane-width) + var(--lane-gap)) - var(--lane-gap) + 2px);
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 0 var(--lane-gap);
+  flex: 1;
+  min-block-size: 0;
+}
+.layout:has(.newGroup) { grid-template-rows: minmax(0, 1fr) auto; }
+.layout[data-group-inline] {
+  grid-template: minmax(0, 1fr) / var(--lane-span) max-content;
+  justify-content: start;
+}
 .grid {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: min(15rem, 100%);
-  gap: 12px;
+  grid-auto-columns: min(var(--lane-width), 100%);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--lane-gap);
+  inline-size: min(100%, var(--lane-span));
+  min-block-size: 0;
   overflow-x: auto;
+  overflow-y: hidden;
   padding: 1px 1px 12px;
   scroll-padding-inline: 1px;
 }
@@ -12,7 +31,7 @@
   border: 1px solid var(--lane-border);
   border-radius: 16px 13px 17px 12px;
   min-width: 0;
-  min-height: clamp(320px, 56dvh, 570px);
+  min-block-size: 0;
   background: var(--lane-surface);
   box-shadow: 0 2px 0 color-mix(in srgb, var(--lane-border) 50%, transparent);
   display: flex;
@@ -20,6 +39,7 @@
 }
 
 .header {
+  flex: none;
   padding: 7px 10px 7px 11px;
   margin-bottom: 9px;
   border-bottom: 1px solid var(--lane-border);
@@ -34,10 +54,14 @@
 .columnIcon { width: 24px; height: 24px; flex: none; display: grid; place-items: center; color: var(--lane-accent); background: color-mix(in srgb, var(--surface) 58%, transparent); border-radius: 8px 7px 9px 6px; }
 .count { color: var(--lane-accent); background: color-mix(in srgb, var(--surface) 45%, transparent); border-radius: 999px; padding: 1px 6px; font-size: .72rem; font-weight: 680; font-variant-numeric: tabular-nums; }
 .groupSettings { margin-inline-start: auto; }
-.newGroup { padding: 5px 2px; }
-.cards { margin: 0; padding: 0 8px 8px; list-style: none; display: flex; flex-direction: column; flex: 1; }
+.newGroup { justify-self: start; align-self: start; padding: 5px 2px 0; }
+.cards {
+  display: flex; flex-direction: column; flex: 1;
+  min-block-size: 0; margin: 0; padding: 0 8px 8px; list-style: none;
+  overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain;
+}
 .slot, .end { position: relative; }
-.slot { padding-bottom: 7px; }
+.slot { flex: none; padding-bottom: 7px; }
 .openCard {
   display: block;
   width: 100%;
@@ -53,7 +77,7 @@
 .card:hover, .card:focus-within { border-color: var(--lane-accent); }
 .card[data-dragging] { opacity: .37; }
 .overlay { box-shadow: var(--raised-shadow); border-color: var(--accent); cursor: grabbing; }
-.end { flex: 1; min-height: 38px; border: 1px dashed transparent; border-radius: var(--control-radius); }
+.end { flex: 1 0 auto; min-height: 38px; border: 1px dashed transparent; border-radius: var(--control-radius); }
 .empty { margin: 0; padding: 10px 8px; color: var(--muted); font-size: .77rem; }
 .slot[data-over]::before, .end[data-over]::before { content: ''; position: absolute; z-index: 1; top: -3px; left: 0; right: 0; height: 2px; border-radius: 2px; background: var(--accent); pointer-events: none; }
 .end[data-over] { border-color: var(--accent); background: var(--accent-pale); }
@@ -63,5 +87,5 @@
 }
 @media (max-width: 680px) {
   .grid { scroll-snap-type: x proximity; }
-  .column, .newGroup { scroll-snap-align: start; }
+  .column { scroll-snap-align: start; }
 }

@@ -35,6 +35,13 @@
 .profileButton:hover { background: var(--masthead-line); }
 .profileButton:focus-visible { outline-color: var(--brand-mark); }
 .avatar { object-fit: cover; border-radius: 50%; }
+.shell:has(.boardContent > main[data-view="board"]) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: 100dvh;
+}
+.shell:has(.boardContent > main[data-view="board"]) > .workspace { min-block-size: 0; }
+.shell:has(.boardContent > main[data-view="board"]) .sidebar { overflow-y: auto; }
 .workspace {
   --sidebar-width: 13.5rem;
   --sidebar-rail: 56px;
@@ -44,7 +51,7 @@
   min-block-size: calc(100dvh - 70px);
 }
 .workspace[data-expanded="false"] { grid-template-columns: var(--sidebar-rail) minmax(0, 1fr); }
-.boardContent { min-inline-size: 0; padding-inline: clamp(8px, 1.4vw, 20px); }
+.boardContent { min-inline-size: 0; min-block-size: 0; padding-inline: clamp(8px, 1.4vw, 20px); }
 .sidebar { padding: 10px 6px; border-inline-end: 1px solid var(--line); background: var(--surface); }
 .sidebarHeader { display: flex; align-items: center; gap: 6px; justify-content: space-between; padding-inline-start: 8px; }
 .sidebarHeader h2 { margin: 0; font-size: .9rem; }

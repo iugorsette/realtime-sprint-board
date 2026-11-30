@@ -170,7 +170,7 @@ export function App({ access, headerActions, refreshWorkspace }: {
             setSyncView((view) => view === 'sync' ? 'review' : view);
           }
         }} />}
-      <main className={styles.main}>
+      <main className={styles.main} data-view={board ? preferences.view : undefined}>
         {board ? (
           <>
             {missingCard && (offline || connection === 'offline' || query.isError) && (

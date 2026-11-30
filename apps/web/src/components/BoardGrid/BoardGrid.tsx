@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref, type RefObject } from 'react';
 import {
   closestCenter, DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, pointerWithin,
   useDraggable, useDroppable, useSensor, useSensors,
@@ -94,9 +94,31 @@ export function BoardGrid({ columns, columnTotals, assignees, pending, dragDisab
   columnControlsDisabled: boolean;
 }) {
   const [activeCard, setActiveCard] = useState<Card>();
+  const [inlineGroup, setInlineGroup] = useState(false);
+  const layout = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
+  const groupAction = useRef<HTMLDivElement>(null);
+  const canAddGroup = Boolean(onAddGroup);
   const addDisabled = pending || Boolean(draft);
   const columnName = (id: string) => columns.find((column) => column.id === id)?.name ?? 'column';
+
+  useLayoutEffect(() => {
+    const outer = layout.current;
+    const lanes = grid.current;
+    const action = groupAction.current;
+    if (!outer || !lanes || !action) return;
+
+    const measure = () => {
+      const gap = Number.parseFloat(getComputedStyle(outer).columnGap);
+      setInlineGroup(lanes.scrollWidth + gap + action.getBoundingClientRect().width <= outer.clientWidth);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(outer);
+    observer.observe(lanes);
+    observer.observe(action);
+    return () => observer.disconnect();
+  }, [canAddGroup, columns.length]);
 
   const coordinates: KeyboardCoordinateGetter = (event, { context }) => {
     if (!event.code.startsWith('Arrow') || !context.active || !context.collisionRect) return;
@@ -160,43 +182,46 @@ export function BoardGrid({ columns, columnTotals, assignees, pending, dragDisab
         } else if (keyboard) focusHandle(grid, String(active.id));
       }}
     >
-      <div ref={grid} className={styles.grid}>
-        {columns.map((column) => {
-          const icon = defaultColumnIds.find((id) => id === column.id) ?? defaultColumnIds[column.position];
-          const Icon = icon ? icons[icon] : Columns3;
-          const visibleCount = column.cards.length;
-          const totalCount = columnTotals.get(column.id) ?? visibleCount;
-          const filtered = visibleCount !== totalCount;
-          const hasDraft = draft?.columnId === column.id;
-          const emptyMessage = visibleCount || hasDraft
-            ? undefined
-            : filtered ? 'No matching cards' : onCreate ? undefined : 'No cards yet';
-          const addTask = onCreate && (() => onCreate(column.id));
-          return (
-            <section key={column.id} className={styles.column} data-column-color={column.color} aria-labelledby={`column-${column.id}`}>
-              <div className={styles.header}>
-                <span className={styles.columnIcon}><Icon size={15} aria-hidden="true" /></span>
-                <h2 id={`column-${column.id}`} title={column.name}>{column.name}</h2>
-                <span className={styles.count} aria-label={filtered ? `${visibleCount} of ${totalCount} cards` : `${totalCount} cards`}>
-                  {filtered ? `${visibleCount}/${totalCount}` : totalCount}
-                </span>
-                {onEditColumn && <GroupSettings className={styles.groupSettings} columnName={column.name}
-                  disabled={columnControlsDisabled} onClick={() => onEditColumn(column)} />}
-              </div>
-              <ul className={styles.cards}>
-                {column.cards.map((card) => (
-                  <DragCard key={card.id} card={card} assignees={assignees}
-                    onOpen={onOpen} pending={pending || dragDisabled || pendingCards.has(card.id)} pendingSync={pendingCards.has(card.id)} />
-                ))}
-                {hasDraft && <li className={styles.slot}>{draft.content}</li>}
-                <ColumnEnd columnId={column.id} message={emptyMessage}>
-                  {addTask && !hasDraft ? <AddTask columnName={column.name} disabled={addDisabled} onClick={addTask} /> : undefined}
-                </ColumnEnd>
-              </ul>
-            </section>
-          );
-        })}
-        {onAddGroup && <div className={styles.newGroup}>
+      <div ref={layout} className={styles.layout} data-group-inline={canAddGroup && inlineGroup || undefined}
+        style={{ '--lane-count': columns.length } as CSSProperties}>
+        <div ref={grid} className={styles.grid}>
+          {columns.map((column) => {
+            const icon = defaultColumnIds.find((id) => id === column.id) ?? defaultColumnIds[column.position];
+            const Icon = icon ? icons[icon] : Columns3;
+            const visibleCount = column.cards.length;
+            const totalCount = columnTotals.get(column.id) ?? visibleCount;
+            const filtered = visibleCount !== totalCount;
+            const hasDraft = draft?.columnId === column.id;
+            const emptyMessage = visibleCount || hasDraft
+              ? undefined
+              : filtered ? 'No matching cards' : onCreate ? undefined : 'No cards yet';
+            const addTask = onCreate && (() => onCreate(column.id));
+            return (
+              <section key={column.id} className={styles.column} data-column-color={column.color} aria-labelledby={`column-${column.id}`}>
+                <div className={styles.header}>
+                  <span className={styles.columnIcon}><Icon size={15} aria-hidden="true" /></span>
+                  <h2 id={`column-${column.id}`} title={column.name}>{column.name}</h2>
+                  <span className={styles.count} aria-label={filtered ? `${visibleCount} of ${totalCount} cards` : `${totalCount} cards`}>
+                    {filtered ? `${visibleCount}/${totalCount}` : totalCount}
+                  </span>
+                  {onEditColumn && <GroupSettings className={styles.groupSettings} columnName={column.name}
+                    disabled={columnControlsDisabled} onClick={() => onEditColumn(column)} />}
+                </div>
+                <ul className={styles.cards}>
+                  {column.cards.map((card) => (
+                    <DragCard key={card.id} card={card} assignees={assignees}
+                      onOpen={onOpen} pending={pending || dragDisabled || pendingCards.has(card.id)} pendingSync={pendingCards.has(card.id)} />
+                  ))}
+                  {hasDraft && <li className={styles.slot}>{draft.content}</li>}
+                  <ColumnEnd columnId={column.id} message={emptyMessage}>
+                    {addTask && !hasDraft ? <AddTask columnName={column.name} disabled={addDisabled} onClick={addTask} /> : undefined}
+                  </ColumnEnd>
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+        {onAddGroup && <div ref={groupAction} className={styles.newGroup}>
           <AddGroup buttonRef={addGroupButton} disabled={columnControlsDisabled} onClick={onAddGroup} />
         </div>}
       </div>
