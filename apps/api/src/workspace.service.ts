@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import type { ColumnColor, MemberRole, RenameBoard } from '@board/shared';
-import { initials, publicAccount, type Identity } from './auth';
+import { initials, type ColumnColor, type MemberRole, type RenameBoard } from '@board/shared';
+import { publicAccount, type Identity } from './auth';
 import { Database } from './database';
 import type { Prisma } from './generated/prisma/client';
 

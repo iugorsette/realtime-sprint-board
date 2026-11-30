@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import type { Account } from '@board/shared';
+import { Camera, UserRound } from 'lucide-react';
+import { initials, type Account } from '@board/shared';
 import { BoardDialog } from '../components/BoardDialog/BoardDialog';
 import { errorMessage, saveProfile } from './api';
 import styles from './Workspace.module.css';
+import profile from './Profile.module.css';
 
 async function encodeAvatar(file: File) {
   if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5_000_000) {
@@ -34,34 +36,50 @@ export function Profile({ account, onSave, onClose, onLogout, logoutPending, log
   logoutError?: string;
 }) {
   const [name, setName] = useState(account.name);
-  const [avatar, setAvatar] = useState<string | null>();
+  const [avatar, setAvatar] = useState<string>();
+  const photoInput = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
   const [imageError, setImageError] = useState('');
   const save = useMutation({ mutationFn: () => saveProfile(name, avatar), onSuccess: onSave });
-  const image = avatar === undefined ? account.avatar : avatar;
+  const image = avatar ?? account.avatar;
+  const photoLabel = image ? 'Change profile picture' : 'Add profile picture';
+  const busy = reading || save.isPending || logoutPending;
+  const monogram = initials(name.trim());
   return (
     <BoardDialog title="Profile" onClose={onClose}>
-      <form className={styles.form} onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
-        <p>{account.email}</p>
-        <label>Display name<input value={name} onChange={(event) => setName(event.target.value)} maxLength={60} required /></label>
-        {image && <img className={styles.avatar} width="64" height="64" src={'data:image/png;base64,' + image} alt="Your profile picture" />}
-        <label>Profile picture<input type="file" accept="image/png,image/jpeg,image/webp" disabled={reading}
-          onChange={async (event) => {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            setReading(true);
-            setImageError('');
-            try { setAvatar(await encodeAvatar(file)); }
-            catch (error) { setImageError(error instanceof Error ? error.message : 'Could not open this image.'); }
-            finally { setReading(false); }
-          }} /></label>
-        {image && <button type="button" onClick={() => setAvatar(null)}>Remove picture</button>}
+      <form className={`${styles.form} ${profile.form}`} onSubmit={(event) => {
+        event.preventDefault();
+        if (!busy) save.mutate();
+      }}>
+        <div className={profile.identity}>
+          <button type="button" className={profile.photo} aria-label={photoLabel} title={photoLabel}
+            aria-disabled={busy || undefined} onClick={() => { if (!busy) photoInput.current?.click(); }}>
+            {image ? <img className={profile.image} src={'data:image/png;base64,' + image} width="64" height="64" alt="" />
+              : monogram === '—' ? <UserRound size={26} aria-hidden="true" /> : <span aria-hidden="true">{monogram}</span>}
+            <span className={profile.camera} aria-hidden="true"><Camera size={13} /></span>
+          </button>
+          <input ref={photoInput} type="file" accept="image/png,image/jpeg,image/webp" hidden
+            onChange={async ({ currentTarget }) => {
+              const file = currentTarget.files?.[0];
+              currentTarget.value = '';
+              if (!file) return;
+              setReading(true);
+              setImageError('');
+              try { setAvatar(await encodeAvatar(file)); }
+              catch (error) { setImageError(error instanceof Error ? error.message : 'Could not open this image.'); }
+              finally { setReading(false); }
+            }} />
+          <div className={profile.fields}>
+            <label>Display name<input value={name} onChange={(event) => setName(event.target.value)} maxLength={60} required /></label>
+            <p className={profile.email}>{account.email}</p>
+          </div>
+        </div>
         {imageError && <p role="alert" className={styles.error}>{imageError}</p>}
         {save.error && <p role="alert" className={styles.error}>{errorMessage(save.error)}</p>}
         {logoutError && <p role="alert" className={styles.error}>{logoutError}</p>}
-        <div className={styles.actions}>
-          <button type="button" disabled={logoutPending} onClick={onLogout}>Sign out</button>
-          <button type="submit" disabled={reading || save.isPending || logoutPending} className={styles.primary}>Save profile</button>
+        <div className={`${styles.actions} ${profile.footer}`}>
+          <button type="button" disabled={busy} onClick={onLogout}>Sign out</button>
+          <button type="submit" disabled={busy} className={styles.primary}>Save profile</button>
         </div>
       </form>
     </BoardDialog>
