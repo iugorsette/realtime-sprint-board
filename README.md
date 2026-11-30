@@ -1,3 +1,4 @@
+
 # Realtime Sprint Board
 
 A collaborative Kanban board with private workspaces, accessible drag and drop, instant filters, optimistic moves and live updates across browser tabs. The optional seed creates a board with four columns and twelve engineering cards.
@@ -49,7 +50,8 @@ For deployment, configure the HTTPS `APP_ORIGIN`, an SMTP relay and sender, and 
 
 ### Try a concurrent edit
 
-[Watch the two-tab demo](docs/concurrent-edit.webm).
+[docs_concurrent-edit (1).webm](https://github.com/user-attachments/assets/93059a10-d3cf-456e-935c-3e45010d8183)
+
 
 1. Open the same card in two tabs. Start editing its description in both and enter different text.
 2. Save in the first tab with Ctrl or Command plus Enter, then save in the second tab. The second tab keeps your draft and shows the saved description.
