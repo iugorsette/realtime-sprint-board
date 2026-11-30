@@ -6,7 +6,7 @@ import { Reflector } from '@nestjs/core';
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createTransport } from 'nodemailer';
-import { DEMO_BOARD_ID, type Account } from '@board/shared';
+import { DEMO_BOARD_ID, initials, type Account } from '@board/shared';
 import { Database } from './database';
 
 const cookieName = 'sprint_board_session';
@@ -143,10 +143,6 @@ export class AuthService {
     if (!result) throw new UnauthorizedException('The code is invalid or expired.');
     return { account: result, cookie: sessionCookie(token, sessionLifetime / 1000) };
   }
-}
-
-export function initials(name: string) {
-  return name.split(/\s+/u).slice(0, 2).map((part) => Array.from(part)[0] ?? '').join('').toUpperCase() || '—';
 }
 
 @Injectable()
