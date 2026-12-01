@@ -1,13 +1,35 @@
-
 # Realtime Sprint Board
 
-A collaborative Kanban board with private workspaces, accessible drag and drop, instant filters, optimistic moves and live updates across browser tabs. The optional seed creates a board with four columns and twelve engineering cards.
+A collaborative Kanban board for sprint planning. Create private boards, organize work in Board or List view, and see teammates’ changes as they happen. If someone saves a card field while you’re editing it, the app keeps your draft and shows the saved text for review.
+
+![Sprint board with four status columns and engineering tasks](docs/board-preview.png)
+
+[Watch two users edit the same card](https://github.com/user-attachments/assets/93059a10-d3cf-456e-935c-3e45010d8183). The second editor can keep the saved text or apply their draft.
+
+## Features
+
+- Create private boards and invite collaborators as editors or viewers.
+- Switch between Board and List views with shared search, filters, and direct card links.
+- Move cards with the mouse or keyboard and customize the board’s columns.
+- See card changes live and review conflicting edits before saving your draft.
+
+## Technical decisions
+
+- **Optimistic moves.** React and TanStack Query show the move immediately. If the server rejects it, the client rolls back the move and refreshes the board.
+- **Concurrent edits.** The NestJS API checks the card version before writing to PostgreSQL via Prisma. When an inline text edit conflicts, the editor keeps the draft and shows the saved value for review.
+- **Live synchronization.** Socket.IO publishes committed changes to the board room. The client uses board revisions to detect missed events and fetches a fresh snapshot after a gap or reconnect.
+
+The TypeScript monorepo contains the React client in [`apps/web`](apps/web), the NestJS API in [`apps/api`](apps/api), and shared Zod schemas and card ordering logic in [`packages/shared`](packages/shared).
+
+[API integration tests](apps/api/test/board.test.ts) cover concurrent writes and committed broadcasts. [Client synchronization tests](apps/web/src/board/sync.test.ts) cover optimistic rollback and reconnection. The [roadmap](docs/04-post-mvp-roadmap.md#description-editor-tradeoffs) records the measured download costs of the rich-text editor prototypes.
 
 ## Run locally
 
 Requires Node.js 24, Corepack and Docker Compose.
 
 ```sh
+git clone https://github.com/iugorsette/realtime-sprint-board.git
+cd realtime-sprint-board
 corepack enable
 pnpm install --frozen-lockfile
 [ -f .env ] || cp .env.example .env
@@ -36,7 +58,7 @@ pnpm dev
 
 If the app says **Sign-in is unavailable**, run the Node.js block above to configure the key, restart `pnpm dev`, and request a new code. The script preserves an existing key of at least 32 characters.
 
-To try the optional demo board, set `LEGACY_BOARD_OWNER_EMAIL` in `.env` to the email you plan to use, then run `pnpm db:seed` from the repository root. Restart the app if it is running, then sign in with that address.
+To try the board shown above, set `LEGACY_BOARD_OWNER_EMAIL` in `.env` to the email you plan to use, then run `pnpm db:seed` from the repository root. The seed creates four columns and twelve engineering cards. Restart the app if it is running, then sign in with that address.
 
 Open a second tab to see edits and moves synchronize. Drag a card from anywhere on its surface. With the card focused, press Space to pick it up, use the arrow keys to move, and press Space or Enter to drop or Escape to cancel. Click or press Enter to open the card. Use **Copy link** to share a direct link to the open card. Select **Add task** below the cards in a group, enter a title, then leave the field or press Enter to create the card. Open the new card to edit its details.
 
@@ -49,9 +71,6 @@ Use the **Boards** sidebar to switch boards, create a board and manage access. C
 For deployment, configure the HTTPS `APP_ORIGIN`, an SMTP relay and sender, and the owner email. Use the same public origin for the frontend, HTTP API and WebSocket proxy.
 
 ### Try a concurrent edit
-
-[docs_concurrent-edit (1).webm](https://github.com/user-attachments/assets/93059a10-d3cf-456e-935c-3e45010d8183)
-
 
 1. Open the same card in two tabs. Start editing its description in both and enter different text.
 2. Save in the first tab with Ctrl or Command plus Enter, then save in the second tab. The second tab keeps your draft and shows the saved description.
